@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from zarr.core.buffer import Buffer
 
 CODEC_NAME = "vc-delta3d"
+HALF_CODEC_NAME = "vc-delta3d-half"
 _DTYPES = (np.dtype("uint8"), np.dtype("uint16"), np.dtype("int8"), np.dtype("int16"))
 
 
@@ -130,6 +131,38 @@ class Delta3DCodec(BytesBytesCodec):
         raise NotImplementedError
 
 
+@dataclass(frozen=True)
+class HalfSizeCodec(BytesBytesCodec):
+    """Marks a level whose chunks need the level named ``half`` for decoding.
+
+    Zarr shows a codec one chunk at a time, so this one cannot decode by itself:
+    open the volume with ``vc_delta3d.pyramid.open_group``. The name differs from
+    ``vc-delta3d`` so that other readers refuse the level when they open it.
+    """
+
+    is_fixed_size = False
+
+    half: str = "1"
+    predictor: str = "fast"
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        _, configuration = parse_named_configuration(data, HALF_CODEC_NAME)
+        return cls(half=configuration["half"], predictor=configuration.get("predictor", "fast"))
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"name": HALF_CODEC_NAME, "configuration": {"predictor": self.predictor, "half": self.half}}
+
+    async def _encode_single(self, chunk_bytes: Buffer, chunk_spec: ArraySpec) -> Buffer:
+        raise NotImplementedError("levels coded with a half-size copy are written by vc_delta3d.pyramid.convert")
+
+    async def _decode_single(self, chunk_bytes: Buffer, chunk_spec: ArraySpec) -> Buffer:
+        raise ValueError("this level needs its half-size copy: open the volume with vc_delta3d.pyramid.open_group")
+
+    def compute_encoded_size(self, _input_byte_length: int, _chunk_spec: ArraySpec) -> int:
+        raise NotImplementedError
+
+
 def _warn_if_legacy(chunk_shape: tuple[int, ...], channel_axis: str | None) -> None:
     """Warn when a preset cannot be used because of the chunk shape."""
     if channel_axis == "first":
@@ -151,3 +184,4 @@ def register() -> None:
     from zarr.registry import register_codec
 
     register_codec(CODEC_NAME, Delta3DCodec)
+    register_codec(HALF_CODEC_NAME, HalfSizeCodec)

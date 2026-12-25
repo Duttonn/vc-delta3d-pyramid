@@ -9,10 +9,13 @@ from ._codec import (
     compress,
     compress_array,
     compress_channels,
+    compress_with_half,
     decompress,
     decompress_into,
     decompress_into_with_magic,
+    decompress_with_half,
     decompress_with_magic,
+    needs_half,
 )
 from .numcodecs import Delta3D, register
 
@@ -26,9 +29,12 @@ __all__ = [
     "compress",
     "compress_array",
     "compress_channels",
+    "compress_with_half",
     "decompress",
     "decompress_into",
     "decompress_into_with_magic",
+    "decompress_with_half",
     "decompress_with_magic",
+    "needs_half",
     "register",
 ]

@@ -7,6 +7,7 @@
 
 #include <vc_delta3d/codec.hpp>
 #include <vc_delta3d/indexed.hpp>
+#include <vc_delta3d/pyramid.h>
 
 #include <array>
 #include <cstddef>
@@ -90,6 +91,15 @@ nb::bytes compressArray(
         {z, y, x}, sizeof(T), quant, predictor);
 }
 
+[[noreturn]] void fail(const nb::bytes& payload, const char* error)
+{
+    const auto input = bytesSpan(payload);
+    if (vc_frame_needs_half(reinterpret_cast<const std::uint8_t*>(input.data()), input.size()))
+        throw std::invalid_argument(
+            "this chunk needs its half-size copy: open the volume with vc_delta3d.pyramid.open_group");
+    throw std::runtime_error(error);
+}
+
 // Decodes straight into a freshly allocated bytes object, so the result is
 // produced without the GIL and without an intermediate copy.
 nb::bytes decompressToBytes(nb::bytes payload,
@@ -111,7 +121,7 @@ nb::bytes decompressToBytes(nb::bytes payload,
         ok = vc_delta3d::decompressIntoWithMagic(input, output, magic);
     }
     if (!ok)
-        throw std::runtime_error(error);
+        fail(payload, error);
     return out;
 }
 
@@ -129,7 +139,51 @@ void decompressToArray(nb::bytes payload,
         ok = vc_delta3d::decompressIntoWithMagic(input, out, magic);
     }
     if (!ok)
-        throw std::runtime_error(error);
+        fail(payload, error);
+}
+
+using ByteCube = nb::ndarray<nb::numpy, const std::uint8_t, nb::ndim<3>, nb::c_contig>;
+
+nb::bytes compressWithHalf(ByteCube array, ByteCube half, const std::string& predictor)
+{
+    vc_encode_options options = vc_default_options();
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        if (half.shape(axis) * 2 != array.shape(axis))
+            throw std::invalid_argument("the half-size copy must have half the shape of the array");
+        options.shape[axis] = static_cast<std::uint32_t>(array.shape(axis));
+    }
+    options.preset = static_cast<vc_preset>(parsePredictor(predictor));
+    std::uint8_t* data = nullptr;
+    std::size_t size = 0;
+    bool ok;
+    {
+        nb::gil_scoped_release release;
+        ok = vc_compress_with_half(array.data(), array.size(), half.data(), half.size(), &options, &data, &size);
+    }
+    if (!ok)
+        throw std::runtime_error("compression failed");
+    nb::bytes out(reinterpret_cast<const char*>(data), size);
+    vc_free(data);
+    return out;
+}
+
+nb::bytes decompressWithHalf(nb::bytes payload, ByteCube half, std::size_t expectedSize)
+{
+    PyObject* raw = PyBytes_FromStringAndSize(nullptr, static_cast<Py_ssize_t>(expectedSize));
+    if (!raw)
+        throw nb::python_error();
+    auto out = nb::steal<nb::bytes>(raw);
+    const auto input = bytesSpan(payload);
+    auto* output = reinterpret_cast<std::uint8_t*>(PyBytes_AS_STRING(raw));
+    bool ok;
+    {
+        nb::gil_scoped_release release;
+        ok = vc_decompress_with_half(reinterpret_cast<const std::uint8_t*>(input.data()), input.size(),
+                                     half.data(), half.size(), output, expectedSize);
+    }
+    if (!ok)
+        throw std::invalid_argument("damaged chunk, wrong size, or not the half-size copy it was coded with");
+    return out;
 }
 
 } // namespace
@@ -217,6 +271,13 @@ NB_MODULE(_codec, m)
           "array"_a, "quant"_a = 1, "predictor"_a = "fast");
     m.def("compress_array", &compressArray<std::uint16_t>,
           "array"_a, "quant"_a = 1, "predictor"_a = "fast");
+
+    m.def("compress_with_half", &compressWithHalf, "array"_a, "half"_a, "predictor"_a = "fast");
+    m.def("decompress_with_half", &decompressWithHalf, "payload"_a, "half"_a, "expected_size"_a);
+    m.def("needs_half", [](nb::bytes payload) {
+        const auto input = bytesSpan(payload);
+        return vc_frame_needs_half(reinterpret_cast<const std::uint8_t*>(input.data()), input.size()) != 0;
+    }, "payload"_a);
 
     m.def(
         "decompress",
