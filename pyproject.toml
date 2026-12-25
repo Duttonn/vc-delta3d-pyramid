@@ -71,7 +71,7 @@ build-frontend = "build[uv]"
 # No < or > here: on Windows cibuildwheel runs this through cmd.exe, which
 # reads them as redirections. ~=3.1 means >=3.1,<4.
 test-requires = ["pytest", "zarr~=3.1"]
-test-command = "pytest -q {project}/tests/test_python.py {project}/tests/test_modern.py {project}/tests/test_indexed.py {project}/tests/test_fallback.py {project}/tests/test_zarr3.py {project}/tests/test_pyramid.py"
+test-command = "pytest -q {project}/tests/test_python.py {project}/tests/test_modern.py {project}/tests/test_indexed.py {project}/tests/test_fallback.py {project}/tests/test_zarr3.py {project}/tests/test_pyramid.py {project}/tests/test_serve.py"
 audit-requires = ["twine"]
 audit-command = "twine check {wheel}"
 
