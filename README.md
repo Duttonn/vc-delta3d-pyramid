@@ -109,8 +109,8 @@ volume = vc_delta3d.pyramid.open_group(path)["0"]    # after
   measured. On 23 blocks, a blurred copy gave 11 % and a maximum 2 %. The encoder
   keeps the ordinary frame when it is smaller, so no chunk grows.
 - Neuroglancer and the VC3D window have not been tried with the server.
-- Windows has not been tried. macOS and Linux arm64 pass all tests. Linux x86-64 was tested on a translated processor
-  (Rosetta), not on a real one: all tests pass, and the 240 blocks get the same sizes.
+- Windows has not been tried. macOS arm64, Linux arm64 and Linux x86-64 pass all tests, and the 240 blocks get the same
+  sizes on all three.
 
 ## How it works
 
