@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 626" width="760" height="626" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13"><rect width="100%" height="100%" fill="#fcfcfb"/><text x="24" y="34" font-size="19" font-weight="600" fill="#0b0b0b">Level 0 shrinks by 13 to 18 % on every volume</text>
+<text x="24" y="56" fill="#52514e">Reduction against the published lossless files (preset fast), blocks of 64 cubed, every voxel exact</text>
+<text x="24" y="96" font-weight="600" fill="#0b0b0b">10 scrolls chosen before measuring: mean 16.3 %</text>
+<text x="180" y="119" text-anchor="end" fill="#52514e">PHerc1203, 2.4 um</text>
+<path d="M190 108h442.7q4 0 4 4v6q0 4 -4 4h-442.7z" fill="#2a78d6"/>
+<text x="644.7" y="119" fill="#0b0b0b">17.2 %</text>
+<text x="180" y="137" text-anchor="end" fill="#52514e">PHerc0813, 9.4 um</text>
+<path d="M190 126h434.6q4 0 4 4v6q0 4 -4 4h-434.6z" fill="#2a78d6"/>
+<text x="636.6" y="137" fill="#0b0b0b">16.9 %</text>
+<text x="180" y="155" text-anchor="end" fill="#52514e">PHerc0268, 8.6 um</text>
+<path d="M190 144h428.8q4 0 4 4v6q0 4 -4 4h-428.8z" fill="#2a78d6"/>
+<text x="630.8" y="155" fill="#0b0b0b">16.6 %</text>
+<text x="180" y="173" text-anchor="end" fill="#52514e">PHerc0257, 9.4 um</text>
+<path d="M190 162h427.7q4 0 4 4v6q0 4 -4 4h-427.7z" fill="#2a78d6"/>
+<text x="629.7" y="173" fill="#0b0b0b">16.6 %</text>
+<text x="180" y="191" text-anchor="end" fill="#52514e">PHerc1299, 2.4 um</text>
+<path d="M190 180h425.9q4 0 4 4v6q0 4 -4 4h-425.9z" fill="#2a78d6"/>
+<text x="627.9" y="191" fill="#0b0b0b">16.5 %</text>
+<text x="180" y="209" text-anchor="end" fill="#52514e">PHerc0358, 9.4 um</text>
+<path d="M190 198h420.1q4 0 4 4v6q0 4 -4 4h-420.1z" fill="#2a78d6"/>
+<text x="622.1" y="209" fill="#0b0b0b">16.3 %</text>
+<text x="180" y="227" text-anchor="end" fill="#52514e">PHerc0800, 8.6 um</text>
+<path d="M190 216h412.3q4 0 4 4v6q0 4 -4 4h-412.3z" fill="#2a78d6"/>
+<text x="614.3" y="227" fill="#0b0b0b">16.0 %</text>
+<text x="180" y="245" text-anchor="end" fill="#52514e">PHerc0490B, 8.6 um</text>
+<path d="M190 234h401.7q4 0 4 4v6q0 4 -4 4h-401.7z" fill="#2a78d6"/>
+<text x="603.7" y="245" fill="#0b0b0b">15.6 %</text>
+<text x="180" y="263" text-anchor="end" fill="#52514e">PHerc0343, 8.6 um</text>
+<path d="M190 252h401.1q4 0 4 4v6q0 4 -4 4h-401.1z" fill="#2a78d6"/>
+<text x="603.1" y="263" fill="#0b0b0b">15.6 %</text>
+<text x="180" y="281" text-anchor="end" fill="#52514e">PHerc0175A, 8.6 um</text>
+<path d="M190 270h395.8q4 0 4 4v6q0 4 -4 4h-395.8z" fill="#2a78d6"/>
+<text x="597.8" y="281" fill="#0b0b0b">15.4 %</text>
+<path d="M190 105V288" stroke="#c3c2b7"/>
+<text x="24" y="316" font-weight="600" fill="#0b0b0b">8 volumes published on 2026-12-23: mean 14.3 %</text>
+<text x="180" y="339" text-anchor="end" fill="#52514e">PHerc1447, 8.1 um</text>
+<path d="M190 328h405.2q4 0 4 4v6q0 4 -4 4h-405.2z" fill="#2a78d6"/>
+<text x="607.2" y="339" fill="#0b0b0b">15.7 %</text>
+<text x="180" y="357" text-anchor="end" fill="#52514e">PHerc1592p, 8.1 um</text>
+<path d="M190 346h398.3q4 0 4 4v6q0 4 -4 4h-398.3z" fill="#2a78d6"/>
+<text x="600.3" y="357" fill="#0b0b0b">15.5 %</text>
+<text x="180" y="375" text-anchor="end" fill="#52514e">PHerc1756p, 8.1 um</text>
+<path d="M190 364h397.6q4 0 4 4v6q0 4 -4 4h-397.6z" fill="#2a78d6"/>
+<text x="599.6" y="375" fill="#0b0b0b">15.4 %</text>
+<text x="180" y="393" text-anchor="end" fill="#52514e">PHerc0814, 9.4 um</text>
+<path d="M190 382h355.1q4 0 4 4v6q0 4 -4 4h-355.1z" fill="#2a78d6"/>
+<text x="557.1" y="393" fill="#0b0b0b">13.8 %</text>
+<text x="180" y="411" text-anchor="end" fill="#52514e">PHerc0211, 9.4 um</text>
+<path d="M190 400h353.1q4 0 4 4v6q0 4 -4 4h-353.1z" fill="#2a78d6"/>
+<text x="555.1" y="411" fill="#0b0b0b">13.7 %</text>
+<text x="180" y="429" text-anchor="end" fill="#52514e">PHerc1218, 8.6 um</text>
+<path d="M190 418h348.4q4 0 4 4v6q0 4 -4 4h-348.4z" fill="#2a78d6"/>
+<text x="550.4" y="429" fill="#0b0b0b">13.6 %</text>
+<text x="180" y="447" text-anchor="end" fill="#52514e">PHerc0139, 9.4 um</text>
+<path d="M190 436h346.0q4 0 4 4v6q0 4 -4 4h-346.0z" fill="#2a78d6"/>
+<text x="548.0" y="447" fill="#0b0b0b">13.5 %</text>
+<text x="180" y="465" text-anchor="end" fill="#52514e">PHerc0343, 8.6 um</text>
+<path d="M190 454h345.0q4 0 4 4v6q0 4 -4 4h-345.0z" fill="#2a78d6"/>
+<text x="547.0" y="465" fill="#0b0b0b">13.4 %</text>
+<path d="M190 325V472" stroke="#c3c2b7"/>
+<text x="24" y="500" font-weight="600" fill="#0b0b0b">5 scrolls used for the go / no-go test: mean 16.8 %</text>
+<text x="180" y="523" text-anchor="end" fill="#52514e">PHerc1667, 1.1 um</text>
+<path d="M190 512h467.2q4 0 4 4v6q0 4 -4 4h-467.2z" fill="#2a78d6"/>
+<text x="669.2" y="523" fill="#0b0b0b">18.1 %</text>
+<text x="180" y="541" text-anchor="end" fill="#52514e">PHerc0841, 2.4 um</text>
+<path d="M190 530h453.4q4 0 4 4v6q0 4 -4 4h-453.4z" fill="#2a78d6"/>
+<text x="655.4" y="541" fill="#0b0b0b">17.6 %</text>
+<text x="180" y="559" text-anchor="end" fill="#52514e">PHercParis4, 2.4 um</text>
+<path d="M190 548h434.1q4 0 4 4v6q0 4 -4 4h-434.1z" fill="#2a78d6"/>
+<text x="636.1" y="559" fill="#0b0b0b">16.9 %</text>
+<text x="180" y="577" text-anchor="end" fill="#52514e">PHerc0139, 9.4 um</text>
+<path d="M190 566h415.0q4 0 4 4v6q0 4 -4 4h-415.0z" fill="#2a78d6"/>
+<text x="617.0" y="577" fill="#0b0b0b">16.1 %</text>
+<text x="180" y="595" text-anchor="end" fill="#52514e">PHerc0172, 7.9 um</text>
+<path d="M190 584h392.9q4 0 4 4v6q0 4 -4 4h-392.9z" fill="#2a78d6"/>
+<text x="594.9" y="595" fill="#0b0b0b">15.3 %</text>
+<path d="M190 509V602" stroke="#c3c2b7"/></svg>
