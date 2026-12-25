@@ -1,224 +1,138 @@
-# VC-Delta3D
+# vc-delta3d-pyramid
 
-A native C volume codec with six presets, from fastest to smallest: **delta**,
-**faster**, **fast** (default), **balanced**, **small** and **slower**; the
-**medium** and **slow** presets of 0.3.x are kept as well. It combines Chase Hendrick's NG prediction with
-Sean Johnson's Delta3D directional predictors. Both MIT notices are retained;
-see [AUTHORS.md](AUTHORS.md).
+Makes the full-size level of lossless scroll scans smaller, by 16.3 % on blocks
+of 10 scrolls and 13 to 14 % on two whole volumes, by coding it with the
+half-size copy that is already stored beside it. It is a modified
+[vc-delta3d](https://github.com/ScrollPrize/vc-delta3d), the codec of the
+Vesuvius Challenge volumes, plus a small local server that lets existing tools
+open a converted volume.
 
-The codec, fitting, SIMD kernels, entropy coding, framing and indexed containers
-are C. The C++ headers are ownership/error adapters over the C API. Python uses
-a thin nanobind adapter; it does not perform prediction or compression in Python.
+![Reduction of level 0 for 23 volumes](benchmark/pyramid/gain.svg)
 
-## Performance
+## What you gain and what it costs
 
-Scroll CT, 95 masked level-0 128³ chunks from five scrolls, one core
-(full tables for 10 EC2 instance types in [BENCHMARKS.md](BENCHMARKS.md)):
+Against the published files (preset `fast`, chunks of 64 cubed). Mean of 10
+scrolls that were not used for development, 24 blocks each, fixed before any of
+their sizes was seen:
 
-|Preset|Size (% raw)|Encode MiB/s (c7i / c8g)|Decode MiB/s (c7i / c8g)|
-|---|---:|---:|---:|
-|delta|37.0|240 / 279|512 / 703|
-|faster|27.0|64.7 / 46.7|306 / 117|
-|fast|26.8|64.0 / 43.6|291 / 109|
-|balanced|26.7|47.6 / 27.2|279 / 102|
-|small|26.6|11.8 / 8.17|217 / 79.8|
-|slower|26.7|1.86 / 0.86|237 / 75.7|
-|medium|27.0|16.2 / 13.0|262 / 104|
-|slow|26.9|2.57 / 1.36|250 / 93.4|
+| | Change |
+|---|---|
+| Level 0 on disk | **16.3 % smaller** (15.4 to 17.2) |
+| Level 0 + level 1 on disk | 13.5 % smaller |
+| Level 0 against the smallest preset of the codec (`small`) | 14.7 % smaller |
+| Decoding a chunk, level 1 already in memory | 1.3 to 1.4 x as fast |
+| Reading a region through Zarr, level 1 read as well | 1.0 to 1.25 x as fast |
+| **Reading one isolated chunk of 64 through Zarr** | **0.6 x as fast** |
+| **Encoding** | **2.7 to 2.8 x slower** |
+| **Download, for a program that reads level 0 only** | **4.2 % more bytes**, because it must fetch level 1 too |
+| **Download, for one isolated chunk of 64** | **about 2.5 x the bytes** |
+| **Tools that do not know the new coding** | **refuse level 0**, unless they go through the server below |
 
-c7i: Intel Sapphire Rapids; c8g: Graviton4. `faster` is the `fast` preset of
-0.3.x; `medium` and `slow` are kept from 0.3.x for some derived volumes. How
-much the smaller presets gain depends on the data; see
-[BENCHMARKS.md](BENCHMARKS.md). [COMPRESSION.md](COMPRESSION.md) explains what
-the presets do.
+Speeds: one core of an Apple M6. Not measured on x86. On 8 volumes published on
+2026-12-23 the gain is 14.3 %; on the 5 scrolls used to develop it, 16.8 %.
+All 632 blocks (18 volumes x 24, 5 volumes x 40) came back exactly and none
+grew. A chunk needs exactly one chunk of level 1, never its neighbours.
 
-## Formats and compatibility
+Two whole public volumes, converted on a 12-core Mac mini (M6) and
+compared voxel by voxel. The gain is lower than in the sample of blocks:
 
-- Lossless uint8 chunks with dimensions divisible by 32 use the preset encoder.
-  A single cubic chunk is one **NCF1** frame.
-- Multiple channels and spatial partitions use the **NGI1** index around NCF1
-  leaves, so single channels or regions can be read by byte range.
-- `predictor="delta"`, uint16/int16 data, quantization, or dimensions not
-  divisible by 32 use the original Delta3D **D3D1** format. D3D1 data from all
-  earlier releases, including alternate magics such as VCZ1, stays readable.
-- Decoding reads everything from the encoded bytes; Zarr metadata needs no
-  per-chunk fields.
+| Volume | Level 0 | All levels | Convert | Voxels that differ |
+|---|---|---|---|---|
+| PHerc. Paris. 4, 45.5 um | 1506 -> 1295 MB (-14.0 %) | -11.8 % | 56 s | 0 of 20.9 billion |
+| PHerc. 343P, 8.6 um, published 2026-12-23 | 2465 -> 2144 MB (-13.0 %) | -11.2 % | 82 s | 0 of 138.0 billion |
 
-[COMPRESSION.md](COMPRESSION.md) explains how the presets and Delta3D
-compress; [FORMAT.md](FORMAT.md) specifies all three formats and how they relate.
+![A slice of PHerc. Paris. 4 before, after, and the difference](benchmark/pyramid/slice.png)
 
-## C API
+*Left: the published volume. Middle: the converted one, read by plain
+zarr-python through the server. Right: the difference, which is zero.
+Data: Vesuvius Challenge.*
 
-Include `vc_delta3d/codec.h` (and `indexed.h` for indexed leaf access).
-Functions return 1 on success and 0 on invalid input or allocation failure.
+## Install
 
-```c
-#include <vc_delta3d/codec.h>
+Linux or macOS, a C and C++20 compiler, Python 3.12 or newer. It replaces the
+`vc-delta3d` package in the environment, so use a new one:
 
-/* input and output are caller-owned buffers containing 128^3 bytes. */
-vc_encode_options options = vc_default_options();
-options.shape[0] = options.shape[1] = options.shape[2] = 128;
-uint8_t *encoded = NULL;
-size_t encoded_size = 0;
-if (vc_compress(input, 128u*128u*128u, &options,
-                &encoded, &encoded_size)) {
-    int ok = vc_decompress(encoded, encoded_size, output, 128u*128u*128u);
-    /* Check ok before using output. */
-    vc_free(encoded);
-}
+```sh
+git clone https://github.com/Duttonn/vc-delta3d-pyramid && cd vc-delta3d-pyramid
+python3 -m venv env && . env/bin/activate
+pip install '.[zarr]' fsspec aiohttp
 ```
 
-`vc_frame_inspect` reports the decoded size before allocation. The indexed C API
-reads the index separately and decodes any leaf without accessing its siblings.
-The library has no C++ runtime dependency.
+## Check the 16.3 %
 
-## C++ and Python adapters
-
-```cpp
-#include <vc_delta3d/codec.hpp>
-
-auto encoded = vc_delta3d::compress(bytes, {z, y, x}, element_size);
-auto decoded = vc_delta3d::decompress(encoded, bytes.size());
-auto packed = vc_delta3d::compressChannels(bytes, {z, y, x}, channels,
-    vc_delta3d::ChannelLayout::Last, element_size);
+```sh
+python benchmark/pyramid/reproduce.py
 ```
+
+It fetches the 240 blocks from the public bucket (about 80 MB, one or two
+minutes), codes them, decodes them, compares every voxel and prints the gain per
+scroll. To convert and check the whole volume of the table (1.8 GB to
+download, 3.4 GB on disk):
+
+```sh
+python benchmark/pyramid/whole_volume.py some_folder
+```
+
+## Use it
+
+```sh
+python -m vc_delta3d.pyramid SOURCE.zarr DESTINATION.zarr   # convert a local volume
+python -m vc_delta3d.serve DESTINATION.zarr                 # show it at http://127.0.0.1:8064/
+```
+
+**With the tools you have.** The server decodes on the fly and shows the volume
+as ordinary Zarr v3, on your computer only. Tested, every voxel equal: zarr-python
+3.5, tensorstore 0.1.87, and `vc_reader` of villa (commit 61a1a0b), none of them
+changed, on a real region of 512 cubed; zarr-python also on the whole volumes above.
 
 ```python
-from vc_delta3d import Delta3D
-
-codec = Delta3D(predictor="fast")
-encoded = codec.encode(array)
-decoded = codec.decode(encoded)
-legacy = Delta3D(predictor="delta")
-multichannel = Delta3D(channel_axis="last")
+from vc_reader.reader import ZarrReader
+volume = ZarrReader.open("http://127.0.0.1:8064/", level=0)
 ```
 
-Importing the Python package registers `vc-delta3d` with numcodecs, for Zarr v2
-arrays (as `compressor`). `predictor` names the encoder preset (`delta`,
-`faster`, `fast`, `balanced`, `small`, `slower`, and `medium` and `slow` from
-0.3.x). It only affects encoding: arrays written with any preset open and
-decode with any setting.
-
-## Rust
-
-The repository root is also the `vc-delta3d-sys` crate: raw FFI bindings to
-the C API above, with the C sources bundled and built by `cc` (no CMake
-needed). See [rust/README.md](rust/README.md).
-
-```toml
-[dependencies]
-vc-delta3d-sys = { git = "https://github.com/ScrollPrize/vc-delta3d" }
-```
-
-## Zarr v3 and sharding
-
-Install with `pip install 'vc-delta3d[zarr]'`. In Zarr v3, `vc-delta3d` is a
-bytes-to-bytes codec after `bytes`, normally inside `sharding_indexed`:
+**In Python, without the server**, one line changes:
 
 ```python
-import zarr
-from zarr.codecs import BytesCodec
-from vc_delta3d.zarr3 import Delta3DCodec
-
-array = zarr.create_array(
-    "volume.zarr", shape=(4096, 4096, 4096), dtype="uint8",
-    shards=(1024, 1024, 1024), chunks=(128, 128, 128),
-    serializer=BytesCodec(endian="little"),
-    compressors=Delta3DCodec(predictor="fast"),
-)
+volume = zarr.open_group(path)["0"]                  # before
+volume = vc_delta3d.pyramid.open_group(path)["0"]    # after
 ```
 
-This writes the codec chain `[bytes, vc-delta3d]` that the neuroglancer and
-VC3D readers expect. zarr-python finds the codec through a `zarr.codecs` entry
-point, so reading needs no import. The configuration (`predictor`, `quant`,
-`channel_axis`) only affects encoding. 16-bit payloads hold little-endian
-elements, so keep `endian="little"`.
+## Limits
 
-Pick inner chunks that are cubic, divisible by 32 and at most 256 on a side
-(e.g. 64³ or 128³). Each inner chunk is then one NCF1 frame, and the shard index
-lets a reader fetch just the inner chunks it needs. Larger inner chunks are
-coded as NGI1, which zarr reads only as a whole. Chunk shapes not divisible by 32
-fall back to D3D1, and creating such an array warns.
+- The gain is in storage, for whoever keeps both levels. Reading scrolls gets
+  easier only indirectly: more scan fits on a disk.
+- Level 0 now depends on level 1. If level 1 is lost or changed, level 0 cannot
+  be decoded. A checksum catches a wrong level 1; it does not repair it.
+- Lossless uint8 only, in cubes of 32, 64, 128 or 256, in sharded Zarr v3.
+  Conversion reads and writes local folders.
+- The gain needs a level 1 that is an average of level 0, as in all 23 volumes
+  measured. On 23 blocks, a blurred copy gave 11 % and a maximum 2 %. The encoder
+  keeps the ordinary frame when it is smaller, so no chunk grows.
+- Neuroglancer and the VC3D window have not been tried with the server.
+- Windows has not been tried. macOS and Linux arm64 pass all tests. Linux x86-64 was tested on a translated processor
+  (Rosetta), not on a real one: all tests pass, and the 240 blocks get the same sizes.
 
-## Build and test
+## How it works
 
-Requires a C compiler; the codec has no Zstd dependency.
-The optional C++ adapters require C++20; Python additionally requires nanobind.
-No dependency installation is performed by these commands.
+vc-delta3d predicts each voxel from its neighbours that are already decoded and
+stores the error. Here the prediction also sees 18 voxels of the half-size copy,
+which say something about the voxels that are not decoded yet. Each of the eight
+positions in a 2x2x2 cell has its own weights. With the copy of another place the
+gain is 0.0 %, so it does come from the copy. The format (`NCP1`) is in
+[FORMAT.md](FORMAT.md), section 4; the measurements, block by block, in
+[benchmark/pyramid](benchmark/pyramid/README.md).
 
-C-only library, without a C++ compiler or downloaded test dependency:
+## What changed from vc-delta3d
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVC_DELTA3D_BUILD_TESTS=OFF
-cmake --build build -j
-```
+The first commit is vc-delta3d at `e7c46b0`, unmodified (same git tree), so
+`git diff` against it shows every change. New: `src/ng/ng_pyramid*`,
+`src/pyramid.c`, `include/vc_delta3d/pyramid.h`, `python/vc_delta3d/pyramid.py`
+and `serve.py`, their tests and `benchmark/pyramid`. Everything the codec did
+before works as before; its own documentation is in
+[UPSTREAM_README.md](UPSTREAM_README.md).
 
-Native regression tests and C++ adapter smoke test:
+Tests: `cmake -S . -B build -DVC_DELTA3D_BUILD_TESTS=ON -DVC_DELTA3D_MODERN_SMOKE=ON &&
+cmake --build build && ctest --test-dir build`, then `pip install pytest && pytest tests`.
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DVC_DELTA3D_BUILD_TESTS=OFF -DVC_DELTA3D_MODERN_SMOKE=ON
-cmake --build build -j
-ctest --test-dir build --output-on-failure
-build/vc_delta3d_modern_smoke
-```
-
-CMake consumers link `vc_delta3d::vc_delta3d`. For Python, also configure
-`VC_DELTA3D_BUILD_PYTHON=ON` and `Python_EXECUTABLE`.
-`VC_DELTA3D_BUILD_TESTS=ON` enables the additional doctest suite and may fetch
-its header dependency. Windows builds use ClangCL because the kernels use VLAs.
-AVX2/AVX-512 are runtime-dispatched; NEON and portable implementations are retained.
-Floating-point contraction remains disabled to preserve fitted weights.
-
-### WebAssembly
-
-The library builds with Emscripten (or any clang targeting WebAssembly). With
-`-msimd128`, which CMake adds under Emscripten (`VC_DELTA3D_WASM_SIMD=ON`), the
-NG kernels run their NEON forms through `src/ng/vcn_wasm_neon.h`, a WebAssembly
-SIMD128 implementation of the NEON intrinsics they use, and encode the same
-bytes as the native builds. The tests run under Node:
-
-```sh
-emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release -DVC_DELTA3D_MODERN_SMOKE=ON
-cmake --build build-wasm -j
-ctest --test-dir build-wasm --output-on-failure
-```
-
-A kernel that uses a NEON intrinsic missing from `vcn_wasm_neon.h` fails to
-compile there; add the intrinsic with its exact NEON semantics. Modules that
-link the library need a stack of about 1 MiB (`-sSTACK_SIZE=1MB`) and usually
-`-sALLOW_MEMORY_GROWTH=1`. Link the final module at `-O1`: Binaryen's
-`-O2`/`-O3` passes make the decoder about 30% slower in V8.
-
-## Measurements and development record
-
-[BENCHMARKS.md](BENCHMARKS.md) contains the historical 18-group comparison
-against original NG, Delta3D, LPC, Blosc and Zstd. Historical rows describing
-removed presets are reference measurements, not supported options.
-See [benchmark/README.md](benchmark/README.md) for the benchmark harness.
-The C-port validation record (`C_PORT_RESULTS.md`) and its one-off scripts
-are in git history (commit 93469eb).
-
-## Releasing
-
-Publishing a GitHub release uploads wheels (Linux x86_64/aarch64, macOS arm64,
-Windows AMD64) and the sdist to [PyPI](https://pypi.org/p/vc-delta3d) via
-`.github/workflows/release.yml` (trusted publishing, `pypi` environment), and
-the `vc-delta3d-sys` crate to [crates.io](https://crates.io/crates/vc-delta3d-sys)
-via `.github/workflows/rust.yml` (trusted publishing, `crates-io` environment).
-The two publish independently: if one fails, re-run that workflow.
-
-1. Set the version in `pyproject.toml` (`version`), `CMakeLists.txt`
-   (`project(... VERSION ...)`) and `Cargo.toml` (`version`), merge to `main`, and check
-   that the wheel builds on `main` are green.
-2. Create the release from `main` with tag `vX.Y.Z` matching that version,
-   e.g. `gh release create v0.3.0 --target main --title v0.3.0 --notes-file notes.md`
-   (or *Draft a new release* on GitHub). Note format and decoding
-   compatibility changes in the release notes. `--target` only applies when
-   the tag does not exist yet: if an earlier attempt already created the tag,
-   check that it points at the intended commit
-   (`git ls-remote --tags origin vX.Y.Z`) before publishing.
-3. The *Publish to PyPI* and *Publish to crates.io* jobs run once their build
-   and test jobs pass; check the Actions runs, https://pypi.org/p/vc-delta3d
-   and https://crates.io/crates/vc-delta3d-sys. The crates.io job refuses to
-   publish when the tag is not `v` plus the `Cargo.toml` version.
+MIT licence. The authors of vc-delta3d and of the NG codec keep their notices:
+[LICENSE](LICENSE), [src/ng/LICENSE](src/ng/LICENSE), [AUTHORS.md](AUTHORS.md).
