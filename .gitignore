@@ -1,0 +1,10 @@
+/build/
+/_skbuild/
+/dist/
+/*.egg-info/
+__pycache__/
+*.py[cod]
+/build_py
+*.log
+/target/
+/Cargo.lock
