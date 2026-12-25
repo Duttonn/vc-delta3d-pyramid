@@ -24,3 +24,4 @@ int NG_FIXED_NAME(_bank_wave)(void* const* states,unsigned mode,const int32_t*w,
 int NG_FIXED_NAME(_encode_ex)(const uint8_t* src,const void* cfg,uint8_t* out,size_t cap,size_t* n,uint8_t* sy,uint8_t* cl) {
     return vcn_lc_encode_ex(src,(const vcn_lc_cfg*)cfg,out,cap,n,sy,cl);
 }
+#include "ng_pyramid_kernels.h"

@@ -1,6 +1,6 @@
 # Shared native implementation; no dependency on Villa or Python.
-target_sources(vc_delta3d PRIVATE src/indexed_encode.c src/indexed_decode.c src/ng/ng_native_common.c src/ng/ng_native_encode.c src/ng/ng_native_decode.c
-    src/ng/ng_presets.c src/ng/ng_frame_encode.c src/ng/ng_frame_decode.c src/ng/ng_thresholds.c src/ng/ng_screen.c src/ng/ng_predict.c
+target_sources(vc_delta3d PRIVATE src/pyramid.c src/indexed_encode.c src/indexed_decode.c src/ng/ng_native_common.c src/ng/ng_native_encode.c src/ng/ng_native_decode.c
+    src/ng/ng_presets.c src/ng/ng_pyramid.c src/ng/ng_frame_encode.c src/ng/ng_frame_decode.c src/ng/ng_thresholds.c src/ng/ng_screen.c src/ng/ng_predict.c
     src/ng/ng_fit.c src/ng/ng_fast.c src/ng/ng_search.c src/ng/ng_medium.c src/ng/ng_stream.c
     src/ng/ng_select.c src/ng/ng_split.c src/ng/ng_slow.c src/ng/selector.c src/ng/header.c)
 target_compile_definitions(vc_delta3d PRIVATE VC_DELTA3D_MODERN=1)
@@ -64,6 +64,14 @@ if(VC_DELTA3D_BUILD_TESTS OR VC_DELTA3D_MODERN_SMOKE)
         target_compile_options(vc_delta3d_selector_tests PRIVATE /UNDEBUG)
     endif()
     add_test(NAME vc_delta3d_selector_tests COMMAND vc_delta3d_selector_tests)
+    add_executable(vc_delta3d_pyramid_tests tests/test_pyramid.c)
+    target_link_libraries(vc_delta3d_pyramid_tests PRIVATE vc_delta3d)
+    if(NOT MSVC)
+        target_compile_options(vc_delta3d_pyramid_tests PRIVATE -UNDEBUG)
+    else()
+        target_compile_options(vc_delta3d_pyramid_tests PRIVATE /UNDEBUG)
+    endif()
+    add_test(NAME vc_delta3d_pyramid_tests COMMAND vc_delta3d_pyramid_tests)
 endif()
 if(VC_DELTA3D_MODERN_SMOKE)
     add_executable(vc_delta3d_c_api_tests tests/test_c_api.c)

@@ -6,6 +6,7 @@
 #ifdef VC_DELTA3D_MODERN
 #include <vc_delta3d/indexed.h>
 #include "ng/ng_frame.h"
+#include "ng/ng_pyramid.h"
 #endif
 static const uint8_t magic[4]={'D','3','D','1'};
 vc_encode_options vc_default_options(void) {
@@ -16,6 +17,8 @@ static size_t frame_bytes(const uint8_t *src,size_t size) {
 #ifdef VC_DELTA3D_MODERN
     unsigned shape[3];
     if(vc_ng_frame_shape(src,size,shape))return (size_t)shape[0]*shape[1]*shape[2];
+    unsigned edge=vc_ng_pyramid_edge(src,size);
+    if(edge)return (size_t)edge*edge*edge;
 #else
     (void)src; (void)size;
 #endif

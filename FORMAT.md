@@ -12,6 +12,7 @@ encoder preset or any Zarr-side metadata.
 |---|---|---|
 | `NCF1` | One preset-coded uint8 field (the NG/Delta3D frame) | A single cubic uint8 chunk, 32-aligned, edge ≤ 256, preset fast…slower |
 | `NGI1` | Index over several NCF1 leaves (channels and/or spatial partitions) | Multi-channel, rectangular or larger uint8 chunks, preset fast…slower |
+| `NCP1` | One uint8 field coded with its half-size copy | A cubic uint8 chunk, edge 32, 64, 128 or 256, `vc_compress_with_half` |
 | `D3D1` | Original Delta3D: delta filter + rANS, scalar (v1) or per-channel (v2) | `preset=delta`, uint16/int16, quantization > 1, or dimensions not divisible by 32 |
 
 How they relate:
@@ -313,7 +314,63 @@ magic (for example `VCZ1`). It applies only to this layout, not to NCF1/NGI1.
 
 ---
 
-## 4. Compatibility
+## 4. NCP1 frame
+
+One lossless cubic uint8 field, edge 32, 64, 128 or 256, coded with its half-size
+copy (the same region one pyramid level up). The copy is not in the frame.
+
+In Zarr v3 such a level uses the codec name `vc-delta3d-half` with the
+configuration `{"predictor": "fast", "half": "1"}`, where `half` names the level
+that holds the copies. The name differs from `vc-delta3d` so that a reader that
+does not know it refuses the level.
+
+```
+"NCP1" | version:u8 = 1 | edge/32:u8 | header_bytes:u16 | copy_checksum:u32 | header | 32 rANS states:u32 | payload
+```
+
+`copy_checksum` identifies the copy. With `h = 0x9E3779B97F4A7C15 ^ bytes`, each
+8 bytes `v` of the copy give `h = (h ^ v) * 0xFF51AFD7ED558CCD`, `h ^= h >> 32`;
+the low 32 bits are stored. A decoder refuses another copy.
+
+**Prediction.** Samples and copy are signed bytes (value - 128). A voxel has a
+position `4(z&1) + 2(y&1) + (x&1)` in its 2x2x2 cell, and each of the 8 positions
+has its own 117 integer weights in 1/256. Inputs, in order:
+
+- 0-2: the voxels at x-1, x-2, x-3;
+- 3-27: slice z-2, 5x5 around the voxel; 28-76: slice z-1, 7x7;
+- 77-97: slice z, rows y-3 to y-1, x-3 to x+3;
+- 98-106: the 3x3 half-size voxels around the cell at its own depth (y, then x);
+  107-115: the same at the next depth;
+- 116: the constant 1.
+
+Outside the field, and to the right of a row, the enlarged copy stands in for
+decoded voxels; the copy repeats its own edges. With `q` the weighted sum modulo
+2^16 as a signed number, the prediction is `(q + 128) >> 8`, modulo 256. Weights lie
+in -32768..32767. For inputs 3-115, taken in order, a weight outside a signed byte
+is a sum of several terms in -128..127, shared by the even and odd columns of a
+row; terms after the 468th do not count.
+
+**Residual.** The symbol `s` gives `r = (s >> 1) ^ -(s & 1)`; `r` is negated when
+bit 7 of `q` is set (the prediction was rounded up), then added modulo 256. The voxel's magnitude `(s >> 1) + (s & 1)` feeds
+the activity of later voxels: 2 x the ones at y-1 and z-1, plus x-1 and x+1 in each
+of these two rows, y-1 and y+1 in slice z-1, y-2, and z-2; at most 255; borders
+as in NCF1. The class is the number of the 15 thresholds of the voxel's position
+that are below the activity.
+
+**Entropy coding.** 16 classes with 12-bit frequencies, 32 interleaved rANS states
+with the 16-bit renormalisation of NCF1; column x uses state x mod 32. Rows are
+coded in the order of `t = y + 4z`, within one `t` by z. All states end at 2^15.
+
+**Header.** An adaptive binary range coder (12-bit probabilities, shift 4) holds
+the weights by input, then by position (zero flag, sign, magnitude), the
+thresholds as steps, and the frequencies of each class; `walk` in
+`src/ng/ng_pyramid.c` is both writer and reader.
+
+`vc_decompress` rejects NCP1; `vc_decompress_with_half` reads all formats.
+
+---
+
+## 5. Compatibility
 
 - Decoding depends only on the bytes: magic, header fields and lengths.
 - D3D1 v1/v2 frames from all releases remain readable.
